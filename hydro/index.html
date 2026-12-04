@@ -1,0 +1,309 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
+<title>الطاقة الكهرومائية – نموذج ثلاثي الأبعاد بالواقع المعزز</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700;800&display=swap" rel="stylesheet">
+<script type="module" src="model-viewer.min.js"></script>
+<style>
+
+  :root{
+    --bg:#f3f7ee; --ink:#17301c; --muted:#5d7262; --card:#ffffff; --line:#dfe8d8;
+    --brand:#2e7d32; --brand2:#1b5e20; --accent:#f0912a; --sky:#2d6fd8;
+  }
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);font-family:"Tajawal",system-ui,-apple-system,"Segoe UI",Tahoma,sans-serif}
+  .app{display:flex;flex-direction:column;height:100%;max-width:1100px;margin:0 auto}
+  header{padding:14px 16px 8px;display:flex;align-items:center;gap:12px}
+  .badge{background:var(--brand);color:#fff;border-radius:12px;padding:6px 10px;font-weight:800;font-size:13px;white-space:nowrap}
+  header h1{margin:0;font-size:clamp(18px,4.6vw,26px);font-weight:800;line-height:1.2}
+  header p{margin:2px 0 0;color:var(--muted);font-size:13px}
+  .stage{position:relative;flex:1;min-height:340px;margin:0 12px;border-radius:22px;overflow:hidden;
+    background:radial-gradient(120% 90% at 50% 20%,#ffffff 0%,#eef5e6 55%,#dde9d2 100%);box-shadow:0 10px 30px rgba(30,70,30,.12),inset 0 0 0 1px var(--line)}
+  model-viewer{width:100%;height:100%;--poster-color:transparent;--progress-bar-color:var(--brand)}
+  /* hotspots */
+  .hs{position:relative;width:16px;height:16px;border:0;background:none;padding:0;cursor:pointer;transform:translate(-50%,-50%);transition:opacity .25s}
+  .hs .dot{position:absolute;inset:2px;border-radius:50%;background:var(--c);box-shadow:0 0 0 3px #fff,0 2px 6px rgba(0,0,0,.35)}
+  .hs .lbl{position:absolute;top:50%;transform:translateY(-50%);background:rgba(255,255,255,.96);color:var(--ink);font:700 12.5px/1 "Tajawal",sans-serif;padding:6px 9px;border-radius:999px;
+    box-shadow:0 2px 8px rgba(0,0,0,.18);white-space:nowrap;direction:rtl;unicode-bidi:isolate}
+  .hs[data-side=R] .lbl{left:22px;border-left:4px solid var(--c)}
+  .hs[data-side=L] .lbl{right:22px;border-right:4px solid var(--c)}
+  .hs .lbl::before{content:"";position:absolute;top:50%;width:8px;height:2px;background:var(--c)}
+  .hs[data-side=R] .lbl::before{left:-12px} .hs[data-side=L] .lbl::before{right:-12px}
+  .hs:not([data-visible]){opacity:0;pointer-events:none}
+  .hide-labels .hs{opacity:0!important;pointer-events:none}
+  .hs.active .lbl{background:var(--c);color:#fff}
+  /* floating */
+  .hint{position:absolute;top:12px;inset-inline:12px;display:flex;justify-content:center;pointer-events:none}
+  .hint span{background:rgba(23,48,28,.82);color:#fff;font-size:13px;padding:7px 12px;border-radius:999px;transition:opacity .4s}
+  .ar-btn{position:absolute;bottom:14px;right:14px;border:0;border-radius:16px;background:var(--brand2);color:#fff;
+    font:800 15px "Tajawal",sans-serif;padding:12px 16px;display:flex;align-items:center;gap:8px;box-shadow:0 6px 18px rgba(27,94,32,.4);cursor:pointer}
+  .ar-btn svg{width:22px;height:22px}
+  .ar-note{position:absolute;bottom:12px;inset-inline-start:12px;max-width:250px;background:rgba(255,255,255,.92);border-radius:12px;padding:7px 10px;font-size:11.5px;transition:opacity .6s;color:var(--muted);box-shadow:0 4px 14px rgba(0,0,0,.12);display:none}
+  /* controls */
+  .controls{padding:12px 14px 6px;display:grid;gap:10px}
+  .row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+  .slider{flex:1;min-width:220px;background:var(--card);border-radius:16px;padding:10px 14px;box-shadow:inset 0 0 0 1px var(--line);display:flex;align-items:center;gap:12px}
+  .slider b{font-size:14px;white-space:nowrap}
+  .slider small{color:var(--muted);font-size:12px;white-space:nowrap}
+  input[type=range]{flex:1;accent-color:var(--brand);height:28px}
+  .btn{border:0;border-radius:14px;padding:11px 14px;font:700 14px "Tajawal",sans-serif;cursor:pointer;background:var(--card);color:var(--ink);box-shadow:inset 0 0 0 1px var(--line)}
+  .btn.on{background:#e3f1cf;box-shadow:inset 0 0 0 2px var(--brand)}
+  .btn.primary{background:var(--accent);color:#fff;box-shadow:none}
+  /* legend */
+  .legend{display:flex;gap:6px;flex-wrap:wrap}
+  .chip{display:flex;align-items:center;gap:6px;background:var(--card);border-radius:999px;padding:6px 10px;font-size:12.5px;font-weight:700;cursor:pointer;box-shadow:inset 0 0 0 1px var(--line);border:0;font-family:inherit;color:var(--ink)}
+  .chip i{width:11px;height:11px;border-radius:50%;background:var(--c)}
+  .chip.active{box-shadow:inset 0 0 0 2px var(--c)}
+  /* info sheet */
+  .sheet{position:absolute;inset-inline:12px;bottom:12px;background:#fff;border-radius:20px;padding:14px 16px 16px;box-shadow:0 12px 34px rgba(0,0,0,.22);
+    transform:translateY(130%);transition:transform .35s cubic-bezier(.2,.8,.2,1);border-top:6px solid var(--c,#2e7d32);max-width:520px;margin-inline-start:auto}
+  .sheet.show{transform:none}
+  .sheet h3{margin:0 0 4px;font-size:19px;display:flex;align-items:center;gap:8px}
+  .sheet h3 em{font-style:normal;font-size:12px;color:var(--muted);font-weight:500;direction:ltr}
+  .sheet p{margin:0;font-size:15px;line-height:1.75;color:#2b3f2f}
+  .sheet .x{position:absolute;top:10px;inset-inline-end:10px;border:0;background:#f1f4ee;border-radius:50%;width:30px;height:30px;font-size:16px;cursor:pointer}
+  /* quiz */
+  .quiz{position:absolute;top:12px;inset-inline:12px;background:#fff;border-radius:18px;padding:12px 14px;box-shadow:0 10px 26px rgba(0,0,0,.18);display:none;max-width:560px;margin:0 auto}
+  .quiz.show{display:block}
+  .quiz .q{font-weight:800;font-size:16px;line-height:1.6}
+  .quiz .meta{display:flex;justify-content:space-between;color:var(--muted);font-size:12.5px;margin-bottom:4px}
+  .quiz .fb{margin-top:6px;font-weight:700;font-size:14px;min-height:20px}
+  .quiz .fb.ok{color:var(--brand)} .quiz .fb.no{color:#c0392b}
+  footer{padding:4px 16px 14px;color:var(--muted);font-size:11.5px;text-align:center}
+  @media (max-width:560px){
+    .hs .lbl{font-size:10.5px;padding:4px 6px} .stage{margin:0 8px;flex:none;height:58vh;min-height:360px} .controls{padding:10px 8px 4px}
+    .slider{flex-basis:100%} .row .btn{flex:1}
+    .legend{flex-wrap:nowrap;overflow-x:auto;padding-bottom:4px;scrollbar-width:none} .chip{flex:none}
+    header{padding:10px 12px 6px} header p{font-size:12px}
+    .app{height:auto;min-height:100%}
+  }
+
+  :root{ --bg:#eef4f8; --ink:#13283a; --muted:#56697a; --line:#d8e3ec; --brand:#1565c0; --brand2:#0d47a1; --accent:#f0912a; }
+  .stage{background:radial-gradient(120% 90% at 50% 15%,#ffffff 0%,#e9f1f7 55%,#d6e4ee 100%)}
+  .btn.on{background:#e3eefa;box-shadow:inset 0 0 0 2px var(--brand)}
+  .chain{display:flex;align-items:stretch;gap:4px;background:var(--card);border-radius:16px;padding:8px;box-shadow:inset 0 0 0 1px var(--line);flex:1;min-width:300px;overflow-x:auto;scrollbar-width:none}
+  .chain .ttl{font-weight:800;font-size:13px;align-self:center;padding:0 6px;white-space:nowrap}
+  .step{flex:1;min-width:74px;border:0;border-radius:12px;background:#f4f8fb;padding:7px 6px;font:700 12px/1.3 "Tajawal",sans-serif;color:var(--ink);cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:3px;box-shadow:inset 0 0 0 1px var(--line)}
+  .step b{width:22px;height:22px;border-radius:50%;display:grid;place-items:center;background:var(--c);color:#fff;font-size:12px}
+  .step.active{box-shadow:inset 0 0 0 2px var(--c);background:#fff}
+  .arrow{align-self:center;color:#b0bfcc;font-size:14px}
+  .hs .lbl .mx{display:none}
+  .controls{grid-template-columns:minmax(0,1fr)} .row{min-width:0} html,body{overflow-x:hidden}
+  .hs .lbl b{display:inline-grid;place-items:center;width:16px;height:16px;border-radius:50%;background:var(--c);color:#fff;font-size:10px;margin-inline-end:4px}
+  @media (max-width:560px){ .chain{flex-basis:100%;min-width:0;max-width:100%} .chain .ttl{display:none} .step{min-width:58px;font-size:10.5px;padding:6px 4px} .arrow{font-size:11px} .hs .lbl{font-size:10px} .hs .lbl .tx{display:none} .hs .lbl .mx{display:inline} .hs .lbl b{margin:0} .row .btn{flex:1 1 28%;padding:9px 6px;font-size:13px} }
+</style>
+</head>
+<body>
+<div class="app">
+  <header>
+    <span class="badge">مصادر الطاقة المتجددة</span>
+    <div>
+      <h1>الطاقة الكهرومائية</h1>
+      <p>نموذج ثلاثي الأبعاد لمحطة توليد كهرباء من سدٍّ مائي · تحوّلات الطاقة</p>
+    </div>
+  </header>
+
+  <div class="stage" id="stage">
+    <model-viewer dir="ltr" id="mv" src="hydro.glb" alt="نموذج ثلاثي الأبعاد لمحطة طاقة كهرومائية"
+      camera-controls touch-action="pan-y" autoplay animation-name="flow"
+      camera-orbit="-14deg 68deg auto" min-camera-orbit="auto 0deg auto" max-camera-orbit="auto 180deg 220%"
+      interaction-prompt="none" shadow-intensity="1" shadow-softness="0.9" exposure="1.0" environment-image="neutral" tone-mapping="neutral"
+      ar ar-modes="webxr scene-viewer quick-look" ar-scale="auto" ar-placement="floor" xr-environment>
+      <button slot="ar-button" class="ar-btn" id="arBtn" aria-label="عرض في الواقع المعزز">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2 3 7v10l9 5 9-5V7z"/><path d="M3 7l9 5 9-5M12 12v10"/></svg>
+        شاهديها على طاولتك
+      </button>
+    </model-viewer>
+    <div class="hint"><span id="hint">اسحبي لتدوير النموذج · قرّبي بإصبعين · اضغطي على أي جزء</span></div>
+    <div class="ar-note" id="arNote">لتجربة الواقع المعزز: افتحي الرابط المباشر أو امسحي رمز QR بالجوال.</div>
+
+    <div class="quiz" id="quiz">
+      <div class="meta"><span id="qNum"></span><span id="qScore"></span></div>
+      <div class="q" id="qText"></div>
+      <div class="fb" id="qFb"></div>
+      <div class="row" style="margin-top:8px"><button class="btn" id="qSkip">التالي</button><button class="btn" id="qEnd">إنهاء التحدي</button></div>
+    </div>
+
+    <div class="sheet" id="sheet" role="dialog" aria-live="polite">
+      <button class="x" id="sheetX" aria-label="إغلاق">✕</button>
+      <h3><span id="sTitle"></span><em id="sEn"></em></h3>
+      <div id="sText" style="font-size:15px;line-height:1.75;color:#2b3f4f"></div>
+    </div>
+  </div>
+
+  <div class="controls">
+    <div class="row">
+      <div class="chain" id="chain"><span class="ttl">تحوّلات الطاقة:</span></div>
+    </div>
+    <div class="row">
+      <button class="btn on" id="lblBtn">الأسماء</button>
+      <button class="btn on" id="playBtn">⏸ إيقاف المحطة</button>
+      <button class="btn" id="viewBtn">⤢ عرض كامل</button>
+      <button class="btn" id="factsBtn">⚖️ المزايا والعيوب</button>
+      <button class="btn primary" id="quizBtn">تحدٍّ: أين هو؟</button>
+    </div>
+    <div class="legend" id="legend"></div>
+  </div>
+  <footer>المحتوى العلمي مطابق لكتاب العلوم – موضوع «الطاقة الكهرومائية» (الشكل ٥: تحوّلات الطاقة في محطة السد).</footer>
+</div>
+
+<script type="module">
+const HOT = {"hot": [{"id": "reservoir", "side": "R", "n": [0, 0.5145, 0.85749], "base": [0.25, 0.211, -0.05], "off": [0, 0, 0]}, {"id": "penstock", "side": "R", "n": [0, 0, 1], "base": [0.01341, 0.10823, -0.017], "off": [0, 0, 0]}, {"id": "turbine", "side": "L", "n": [0, 0, 1], "base": [-0.15, 0.04, -0.009], "off": [0, 0, 0]}, {"id": "generator", "side": "R", "n": [0, 0, 1], "base": [-0.15, 0.113, -0.001], "off": [0, 0, 0]}, {"id": "lines", "side": "L", "n": [0, 0.37139, 0.92848], "base": [-0.335, 0.28791, -0.185], "off": [0, 0, 0]}, {"id": "dam", "side": "R", "n": [0, 0.92848, 0.37139], "base": [0.054, 0.247, -0.12], "off": [0, 0, 0]}, {"id": "transformer", "side": "L", "n": [0, 0.28735, 0.95783], "base": [-0.262, 0.09366, -0.135], "off": [0, 0, 0]}, {"id": "river", "side": "L", "n": [0, 0.28735, 0.95783], "base": [-0.375, 0.04, -0.004], "off": [0, 0, 0]}]};
+const PARTS = {
+  reservoir:  {n:'١', s:'طاقة وضع الماء', t:'١. طاقة وضع الماء خلف السد', en:'Potential energy', c:'#1e88e5', d:'يُخزَّن الماء خلف السد على ارتفاع كبير، فيمتلك طاقة وضع تزداد بزيادة ارتفاعه؛ وهذه هي بداية سلسلة تحوّلات الطاقة في المحطة.'},
+  penstock:   {n:'٢', s:'الطاقة الحركية للماء', t:'٢. الطاقة الحركية للماء', en:'Kinetic energy of water', c:'#00acc1', d:'عندما يندفع الماء إلى أسفل داخل الأنبوب المار عبر جسم السد تتحوّل طاقة وضعه إلى طاقة حركية، فتزداد سرعته كلما هبط.'},
+  turbine:    {n:'٣', s:'الطاقة الحركية للتوربين', t:'٣. الطاقة الحركية للمحرك التوربيني', en:'Turbine', c:'#8e24aa', d:'يصطدم الماء المندفع بشفرات التوربين فيديرها، فتنتقل الطاقة الحركية من الماء إلى التوربين الذي يدور بسرعة كبيرة.'},
+  generator:  {n:'٤', s:'الطاقة الكهربائية', t:'٤. الطاقة الكهربائية الخارجة من المولّد', en:'Generator', c:'#f9a825', d:'يتصل التوربين بالمولّد بعمود دوران، فيدور الجزء الدوّار داخل المولّد وتتحوّل الطاقة الحركية إلى طاقة كهربائية.'},
+  lines:      {n:'٥', s:'خطوط نقل الطاقة', t:'٥. خطوط نقل الطاقة', en:'Transmission lines', c:'#e53935', d:'تنقل الأسلاك المحمولة على الأبراج الطاقة الكهربائية من المحطة إلى المدن والمصانع والمنازل.'},
+  dam:        {m:'السد', s:'السد', t:'السد', en:'Dam', c:'#78909c', d:'جدار ضخم من الخرسانة يُبنى على مجرى النهر ليرفع مستوى الماء خلفه حتى يكفي لتحريك التوربينات في المولّدات، وتُبنى محطة التوليد بالقرب منه.'},
+  transformer:{m:'المحوّل', s:'المحوّل', t:'المحوّل الكهربائي', en:'Transformer', c:'#546e7a', d:'يرفع الجهد الكهربائي الخارج من المولّد قبل نقله عبر خطوط النقل، لتقليل الطاقة المفقودة في الأسلاك أثناء نقلها لمسافات طويلة.'},
+  river:      {m:'النهر', s:'عودة الماء إلى النهر', t:'عودة الماء إلى النهر', en:'Outflow', c:'#29b6f6', d:'بعد أن يفقد الماء جزءًا كبيرًا من طاقته في تدوير التوربين يخرج من أسفل المحطة ليعود إلى مجرى النهر، ثم يتجدد عبر دورة الماء.'},
+};
+const MAT2PART = {reservoir:'reservoir', water_reservoir:'reservoir', penstock:'penstock', water_pipe:'penstock', flow:'penstock', intake:'penstock', turbine_casing:'turbine', turbine_runner:'turbine', shaft:'turbine', generator:'generator', generator_coils:'generator', transformer:'transformer', insulator:'lines', tower:'lines', wires:'lines', spark:'lines', dam:'dam', water_river:'river'};
+const CHAIN = ['reservoir','penstock','turbine','generator','lines'];
+const QUIZ = [
+  {q:'اضغطي على المكان الذي يمتلك فيه الماء طاقة وضع.', a:['reservoir']},
+  {q:'اضغطي على الأنبوب الذي تتحوّل فيه طاقة وضع الماء إلى طاقة حركية.', a:['penstock']},
+  {q:'اضغطي على الجزء الذي يديره الماء المندفع.', a:['turbine']},
+  {q:'اضغطي على الجزء الذي يحوّل الطاقة الحركية إلى طاقة كهربائية.', a:['generator']},
+  {q:'كيف تصل الكهرباء إلى المدن؟ اضغطي عليها.', a:['lines']},
+  {q:'اضغطي على المنشأ الذي يرفع مستوى الماء في النهر.', a:['dam']},
+];
+const FACTS = `<b style="color:#2e7d32">المزايا</b><ul style="margin:4px 0 8px;padding-inline-start:18px">
+<li>مصدر متجدد للطاقة؛ لأن الماء يتجدد باستمرار عبر دورة الماء وسقوط الأمطار.</li>
+<li>غير ملوّثة للهواء؛ إذ لا يتم حرق الوقود خلالها.</li></ul>
+<b style="color:#c62828">العيوب</b><ul style="margin:4px 0 8px;padding-inline-start:18px">
+<li>يجب بناء سدود ليرتفع الماء بالقدر الكافي لتحريك المولّدات، مما يؤدي إلى غمر مساحات واسعة من الأراضي خلف السدود.</li>
+<li>تدمير المواطن البيئية للمخلوقات الحية.</li>
+<li>تحويل جزء من النهر إلى بحيرة.</li></ul>
+<b style="color:#1565c0">مثال قريب</b><ul style="margin:4px 0 0;padding-inline-start:18px"><li>السد العالي في أسوان بمصر يولّد الكهرباء من مياه نهر النيل، وكوّنت المياه المحتجزة خلفه بحيرة ناصر.</li></ul>`;
+
+const mv = document.getElementById('mv');
+const stage = document.getElementById('stage');
+const sheet = document.getElementById('sheet');
+let quizIdx = -1, score = 0, active = null, mats = {};
+
+// hotspots + legend + chain
+const legend = document.getElementById('legend');
+for (const h of HOT.hot) {
+  const p = PARTS[h.id];
+  const b = document.createElement('button');
+  b.className = 'hs'; b.slot = 'hotspot-' + h.id; b.dataset.id = h.id; b.style.setProperty('--c', p.c);
+  b.dataset.position = h.base.map(v => v + 'm').join(' ');
+  b.dataset.visibilityAttribute = 'visible'; b.dataset.normal = h.n.join('m ') + 'm'; b.dataset.side = h.side;
+  b.innerHTML = `<span class="dot"></span><span class="lbl" dir="rtl">${p.n ? `<b>${p.n}</b>` : ''}<span class="tx">${p.s}</span>${p.m ? `<span class="mx">${p.m}</span>` : ''}</span>`;
+  b.addEventListener('click', e => { e.stopPropagation(); pick(h.id); });
+  mv.appendChild(b);
+  const ch = document.createElement('button');
+  ch.className = 'chip'; ch.dataset.id = h.id; ch.style.setProperty('--c', p.c);
+  ch.innerHTML = `<i></i>${p.t}`; ch.onclick = () => pick(h.id, false, true);
+  legend.appendChild(ch);
+}
+const chain = document.getElementById('chain');
+CHAIN.forEach((id, i) => {
+  const p = PARTS[id];
+  if (i) { const a = document.createElement('span'); a.className = 'arrow'; a.textContent = '←'; chain.appendChild(a); }
+  const b = document.createElement('button'); b.className = 'step'; b.dataset.id = id; b.style.setProperty('--c', p.c);
+  b.innerHTML = `<b>${p.n}</b>${p.s}`; b.onclick = () => pick(id, false, true); chain.appendChild(b);
+});
+
+const anchorOf = id => HOT.hot.find(h => h.id === id);
+let home = null;
+function focusOn(id) {
+  const h = anchorOf(id); if (!h || !home) return;
+  mv.cameraTarget = h.base.map(v => v + 'm').join(' ');
+  const o = mv.getCameraOrbit();
+  mv.cameraOrbit = `${o.theta}rad ${o.phi}rad ${(home.r * 0.42).toFixed(4)}m`;
+}
+function resetView() { if (!home) return; mv.cameraTarget = 'auto auto auto'; mv.cameraOrbit = `-14deg 68deg ${home.r}m`; }
+document.getElementById('viewBtn').onclick = () => { closeSheet(); resetView(); };
+
+mv.addEventListener('load', () => {
+  for (const m of mv.model.materials) mats[m.name] = m;
+  const r = mv.getCameraOrbit().radius * (mv.clientWidth < 600 ? 1.32 : 0.78);
+  home = { r }; mv.cameraOrbit = `-14deg 68deg ${r}m`;
+  mv.play();
+  setTimeout(() => { document.getElementById('arNote').style.opacity = 0; }, 9000);
+  if (!mv.canActivateAR) document.getElementById('arNote').style.display = 'block';
+});
+function highlight(id) {
+  for (const [name, m] of Object.entries(mats)) {
+    const on = id && MAT2PART[name] === id && !['flow','spark','water_reservoir','water_river','water_pipe'].includes(name);
+    m.setEmissiveFactor(on ? [0.3, 0.26, 0.06] : (name === 'flow' ? [0.5, 0.78, 1] : name === 'spark' ? [1, 0.8, 0] : [0, 0, 0]));
+  }
+}
+function pick(id, fromQuiz, focus) {
+  if (quizIdx >= 0 && !fromQuiz) return answer(id);
+  active = id; const p = PARTS[id];
+  sheet.style.setProperty('--c', p.c);
+  document.getElementById('sTitle').textContent = p.t;
+  document.getElementById('sEn').textContent = p.en;
+  document.getElementById('sText').textContent = p.d;
+  sheet.classList.add('show');
+  document.querySelectorAll('.hs,.chip,.step').forEach(el => el.classList.toggle('active', el.dataset.id === id));
+  highlight(id);
+  if (focus) focusOn(id);
+}
+function closeSheet() { sheet.classList.remove('show'); active = null; highlight(null); document.querySelectorAll('.hs,.chip,.step').forEach(el => el.classList.remove('active')); }
+document.getElementById('sheetX').onclick = closeSheet;
+
+mv.addEventListener('click', e => {
+  const r = mv.getBoundingClientRect();
+  const m = mv.materialFromPoint(e.clientX - r.left, e.clientY - r.top);
+  if (!m) { if (quizIdx < 0) closeSheet(); return; }
+  const id = MAT2PART[m.name]; if (id) pick(id);
+});
+
+// play / pause the station
+const playBtn = document.getElementById('playBtn');
+playBtn.onclick = () => {
+  if (mv.paused) { mv.play(); playBtn.textContent = '⏸ إيقاف المحطة'; playBtn.classList.add('on'); }
+  else { mv.pause(); playBtn.textContent = '▶ تشغيل المحطة'; playBtn.classList.remove('on'); }
+};
+const lblBtn = document.getElementById('lblBtn');
+lblBtn.onclick = () => { const off = stage.classList.toggle('hide-labels'); lblBtn.classList.toggle('on', !off); };
+
+document.getElementById('factsBtn').onclick = () => {
+  closeSheet(); sheet.style.setProperty('--c', '#1565c0');
+  document.getElementById('sTitle').textContent = 'مزايا الطاقة الكهرومائية وعيوبها';
+  document.getElementById('sEn').textContent = '';
+  document.getElementById('sText').innerHTML = FACTS; sheet.classList.add('show');
+};
+
+// quiz
+const quiz = document.getElementById('quiz');
+function showQ() {
+  const q = QUIZ[quizIdx];
+  document.getElementById('qNum').textContent = `السؤال ${quizIdx + 1} من ${QUIZ.length}`;
+  document.getElementById('qScore').textContent = `النقاط: ${score}`;
+  document.getElementById('qText').textContent = q.q;
+  const fb = document.getElementById('qFb'); fb.textContent = ''; fb.className = 'fb';
+}
+function startQuiz() { quizIdx = 0; score = 0; closeSheet(); resetView(); stage.classList.add('hide-labels'); lblBtn.classList.remove('on'); quiz.classList.add('show'); showQ(); document.getElementById('hint').style.opacity = 0; }
+function endQuiz(done) {
+  if (done) { document.getElementById('qText').textContent = `أحسنتِ! النتيجة النهائية: ${score} من ${QUIZ.length}`; document.getElementById('qFb').textContent = ''; quizIdx = -1; setTimeout(() => quiz.classList.remove('show'), 2600); }
+  else { quizIdx = -1; quiz.classList.remove('show'); }
+  stage.classList.remove('hide-labels'); lblBtn.classList.add('on');
+}
+function next() { quizIdx++; if (quizIdx >= QUIZ.length) endQuiz(true); else showQ(); }
+let locked = false;
+function answer(id) {
+  if (locked) return;
+  const q = QUIZ[quizIdx], fb = document.getElementById('qFb');
+  if (q.a.includes(id)) {
+    score++; fb.textContent = `✔ صحيح: ${PARTS[id].t}`; fb.className = 'fb ok'; highlight(id); locked = true;
+    document.getElementById('qScore').textContent = `النقاط: ${score}`;
+    setTimeout(() => { locked = false; highlight(null); next(); }, 1300);
+  } else { fb.textContent = `✘ هذا الجزء هو «${PARTS[id].t}» — حاولي مرة أخرى`; fb.className = 'fb no'; }
+}
+document.getElementById('quizBtn').onclick = startQuiz;
+document.getElementById('qSkip').onclick = () => { locked = false; highlight(null); next(); };
+document.getElementById('qEnd').onclick = () => endQuiz(false);
+mv.addEventListener('camera-change', e => { if (e.detail.source === 'user-interaction') document.getElementById('hint').style.opacity = 0; });
+</script>
+</body>
+</html>
