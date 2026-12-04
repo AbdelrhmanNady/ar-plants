@@ -1,0 +1,326 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
+<title>الأنسجة الوعائية – نموذج ثلاثي الأبعاد بالواقع المعزز</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700;800&display=swap" rel="stylesheet">
+<script type="module" src="model-viewer.min.js"></script>
+<style>
+
+  :root{
+    --bg:#f3f7ee; --ink:#17301c; --muted:#5d7262; --card:#ffffff; --line:#dfe8d8;
+    --brand:#2e7d32; --brand2:#1b5e20; --accent:#f0912a; --sky:#2d6fd8;
+  }
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);font-family:"Tajawal",system-ui,-apple-system,"Segoe UI",Tahoma,sans-serif}
+  .app{display:flex;flex-direction:column;height:100%;max-width:1100px;margin:0 auto}
+  header{padding:14px 16px 8px;display:flex;align-items:center;gap:12px}
+  .badge{background:var(--brand);color:#fff;border-radius:12px;padding:6px 10px;font-weight:800;font-size:13px;white-space:nowrap}
+  header h1{margin:0;font-size:clamp(18px,4.6vw,26px);font-weight:800;line-height:1.2}
+  header p{margin:2px 0 0;color:var(--muted);font-size:13px}
+  .stage{position:relative;flex:1;min-height:340px;margin:0 12px;border-radius:22px;overflow:hidden;
+    background:radial-gradient(120% 90% at 50% 20%,#ffffff 0%,#eef5e6 55%,#dde9d2 100%);box-shadow:0 10px 30px rgba(30,70,30,.12),inset 0 0 0 1px var(--line)}
+  model-viewer{width:100%;height:100%;--poster-color:transparent;--progress-bar-color:var(--brand)}
+  /* hotspots */
+  .hs{position:relative;width:16px;height:16px;border:0;background:none;padding:0;cursor:pointer;transform:translate(-50%,-50%);transition:opacity .25s}
+  .hs .dot{position:absolute;inset:2px;border-radius:50%;background:var(--c);box-shadow:0 0 0 3px #fff,0 2px 6px rgba(0,0,0,.35)}
+  .hs .lbl{position:absolute;top:50%;transform:translateY(-50%);background:rgba(255,255,255,.96);color:var(--ink);font:700 12.5px/1 "Tajawal",sans-serif;padding:6px 9px;border-radius:999px;
+    box-shadow:0 2px 8px rgba(0,0,0,.18);white-space:nowrap;direction:rtl;unicode-bidi:isolate}
+  .hs[data-side=R] .lbl{left:22px;border-left:4px solid var(--c)}
+  .hs[data-side=L] .lbl{right:22px;border-right:4px solid var(--c)}
+  .hs .lbl::before{content:"";position:absolute;top:50%;width:8px;height:2px;background:var(--c)}
+  .hs[data-side=R] .lbl::before{left:-12px} .hs[data-side=L] .lbl::before{right:-12px}
+  .hs:not([data-visible]){opacity:0;pointer-events:none}
+  .hide-labels .hs{opacity:0!important;pointer-events:none}
+  .hs.active .lbl{background:var(--c);color:#fff}
+  /* floating */
+  .hint{position:absolute;top:12px;inset-inline:12px;display:flex;justify-content:center;pointer-events:none}
+  .hint span{background:rgba(23,48,28,.82);color:#fff;font-size:13px;padding:7px 12px;border-radius:999px;transition:opacity .4s}
+  .ar-btn{position:absolute;bottom:14px;right:14px;border:0;border-radius:16px;background:var(--brand2);color:#fff;
+    font:800 15px "Tajawal",sans-serif;padding:12px 16px;display:flex;align-items:center;gap:8px;box-shadow:0 6px 18px rgba(27,94,32,.4);cursor:pointer}
+  .ar-btn svg{width:22px;height:22px}
+  .ar-note{position:absolute;bottom:12px;inset-inline-start:12px;max-width:250px;background:rgba(255,255,255,.92);border-radius:12px;padding:7px 10px;font-size:11.5px;transition:opacity .6s;color:var(--muted);box-shadow:0 4px 14px rgba(0,0,0,.12);display:none}
+  /* controls */
+  .controls{padding:12px 14px 6px;display:grid;gap:10px}
+  .row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+  .slider{flex:1;min-width:220px;background:var(--card);border-radius:16px;padding:10px 14px;box-shadow:inset 0 0 0 1px var(--line);display:flex;align-items:center;gap:12px}
+  .slider b{font-size:14px;white-space:nowrap}
+  .slider small{color:var(--muted);font-size:12px;white-space:nowrap}
+  input[type=range]{flex:1;accent-color:var(--brand);height:28px}
+  .btn{border:0;border-radius:14px;padding:11px 14px;font:700 14px "Tajawal",sans-serif;cursor:pointer;background:var(--card);color:var(--ink);box-shadow:inset 0 0 0 1px var(--line)}
+  .btn.on{background:#e3f1cf;box-shadow:inset 0 0 0 2px var(--brand)}
+  .btn.primary{background:var(--accent);color:#fff;box-shadow:none}
+  /* legend */
+  .legend{display:flex;gap:6px;flex-wrap:wrap}
+  .chip{display:flex;align-items:center;gap:6px;background:var(--card);border-radius:999px;padding:6px 10px;font-size:12.5px;font-weight:700;cursor:pointer;box-shadow:inset 0 0 0 1px var(--line);border:0;font-family:inherit;color:var(--ink)}
+  .chip i{width:11px;height:11px;border-radius:50%;background:var(--c)}
+  .chip.active{box-shadow:inset 0 0 0 2px var(--c)}
+  /* info sheet */
+  .sheet{position:absolute;inset-inline:12px;bottom:12px;background:#fff;border-radius:20px;padding:14px 16px 16px;box-shadow:0 12px 34px rgba(0,0,0,.22);
+    transform:translateY(130%);transition:transform .35s cubic-bezier(.2,.8,.2,1);border-top:6px solid var(--c,#2e7d32);max-width:520px;margin-inline-start:auto}
+  .sheet.show{transform:none}
+  .sheet h3{margin:0 0 4px;font-size:19px;display:flex;align-items:center;gap:8px}
+  .sheet h3 em{font-style:normal;font-size:12px;color:var(--muted);font-weight:500;direction:ltr}
+  .sheet p{margin:0;font-size:15px;line-height:1.75;color:#2b3f2f}
+  .sheet .x{position:absolute;top:10px;inset-inline-end:10px;border:0;background:#f1f4ee;border-radius:50%;width:30px;height:30px;font-size:16px;cursor:pointer}
+  /* quiz */
+  .quiz{position:absolute;top:12px;inset-inline:12px;background:#fff;border-radius:18px;padding:12px 14px;box-shadow:0 10px 26px rgba(0,0,0,.18);display:none;max-width:560px;margin:0 auto}
+  .quiz.show{display:block}
+  .quiz .q{font-weight:800;font-size:16px;line-height:1.6}
+  .quiz .meta{display:flex;justify-content:space-between;color:var(--muted);font-size:12.5px;margin-bottom:4px}
+  .quiz .fb{margin-top:6px;font-weight:700;font-size:14px;min-height:20px}
+  .quiz .fb.ok{color:var(--brand)} .quiz .fb.no{color:#c0392b}
+  footer{padding:4px 16px 14px;color:var(--muted);font-size:11.5px;text-align:center}
+  @media (max-width:560px){
+    .hs .lbl{font-size:10.5px;padding:4px 6px} .stage{margin:0 8px;flex:none;height:58vh;min-height:360px} .controls{padding:10px 8px 4px}
+    .slider{flex-basis:100%} .row .btn{flex:1}
+    .legend{flex-wrap:nowrap;overflow-x:auto;padding-bottom:4px;scrollbar-width:none} .chip{flex:none}
+    header{padding:10px 12px 6px} header p{font-size:12px}
+    .app{height:auto;min-height:100%}
+  }
+
+  :root{ --bg:#f6f2ea; --ink:#2b2118; --muted:#6f6254; --line:#e7dccb; --brand:#8d5a2b; --brand2:#6d4320; --accent:#ef8a1f; }
+  .stage{background:radial-gradient(120% 90% at 50% 20%,#ffffff 0%,#f4eee3 55%,#e8dcc8 100%)}
+  .btn.on{background:#f5e9da;box-shadow:inset 0 0 0 2px var(--brand)}
+  .mode{display:flex;gap:8px;flex:1;min-width:300px}
+  .mode .btn{flex:1;font-size:15px;padding:12px}
+  .mode .btn.sel{background:var(--c);color:#fff;box-shadow:none}
+  .status{font-size:13px;color:var(--muted);align-self:center;padding:0 6px}
+  .chain{display:flex;align-items:stretch;gap:4px;background:var(--card);border-radius:16px;padding:8px;box-shadow:inset 0 0 0 1px var(--line);flex:1;min-width:300px;overflow-x:auto;scrollbar-width:none}
+  .chain .ttl{font-weight:800;font-size:13px;align-self:center;padding:0 6px;white-space:nowrap}
+  .step{flex:1;min-width:74px;border:0;border-radius:12px;background:#f4f8fb;padding:7px 6px;font:700 12px/1.3 "Tajawal",sans-serif;color:var(--ink);cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:3px;box-shadow:inset 0 0 0 1px var(--line)}
+  .step b{width:22px;height:22px;border-radius:50%;display:grid;place-items:center;background:var(--c);color:#fff;font-size:12px}
+  .step.active{box-shadow:inset 0 0 0 2px var(--c);background:#fff}
+  .arrow{align-self:center;color:#b0bfcc;font-size:14px}
+  .hs .lbl .mx{display:none}
+  .hs.off{opacity:0!important;pointer-events:none}
+  .controls{grid-template-columns:minmax(0,1fr)} .row{min-width:0} html,body{overflow-x:hidden}
+  .hs .lbl b{display:inline-grid;place-items:center;width:16px;height:16px;border-radius:50%;background:var(--c);color:#fff;font-size:10px;margin-inline-end:4px}
+  @media (max-width:560px){ .mode{flex-basis:100%;min-width:0} .mode .btn{font-size:13px;padding:10px 6px} .hs .lbl{display:none} .hs{width:20px;height:20px} .row .btn{flex:1 1 28%;padding:9px 6px;font-size:13px} }
+</style>
+</head>
+<body>
+<div class="app">
+  <header>
+    <span class="badge">الفصل ٩ · الدرس ٢ · الشكل ١٢</span>
+    <div>
+      <h1>الأنسجة الوعائية</h1>
+      <p>نموذج ثلاثي الأبعاد لساق نبات: الخشب واللحاء والكامبيوم · النباتات البذرية</p>
+    </div>
+  </header>
+
+  <div class="stage" id="stage">
+    <model-viewer dir="ltr" id="mv" src="vascular.glb" alt="نموذج ثلاثي الأبعاد للأنسجة الوعائية في ساق النبات"
+      camera-controls touch-action="pan-y" autoplay animation-name="closed" animation-crossfade-duration="1400"
+      camera-orbit="-18deg 72deg auto" min-camera-orbit="auto 0deg auto" max-camera-orbit="auto 180deg 220%"
+      interaction-prompt="none" shadow-intensity="0.8" shadow-softness="0.9" exposure="1.1" environment-image="neutral" tone-mapping="neutral"
+      ar ar-modes="webxr scene-viewer quick-look" ar-scale="auto" ar-placement="floor" xr-environment>
+      <button slot="ar-button" class="ar-btn" id="arBtn" aria-label="عرض في الواقع المعزز">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2 3 7v10l9 5 9-5V7z"/><path d="M3 7l9 5 9-5M12 12v10"/></svg>
+        شاهديها على طاولتك
+      </button>
+    </model-viewer>
+    <div class="hint"><span id="hint">اسحبي لتدوير النموذج · قرّبي بإصبعين · اضغطي على أي نقطة أو جزء</span></div>
+    <div class="ar-note" id="arNote">لتجربة الواقع المعزز: افتحي الرابط المباشر أو امسحي رمز QR بالجوال.</div>
+
+    <div class="quiz" id="quiz">
+      <div class="meta"><span id="qNum"></span><span id="qScore"></span></div>
+      <div class="q" id="qText"></div>
+      <div class="fb" id="qFb"></div>
+      <div class="row" style="margin-top:8px"><button class="btn" id="qSkip">التالي</button><button class="btn" id="qEnd">إنهاء التحدي</button></div>
+    </div>
+
+    <div class="sheet" id="sheet" role="dialog" aria-live="polite">
+      <button class="x" id="sheetX" aria-label="إغلاق">✕</button>
+      <h3><span id="sTitle"></span><em id="sEn"></em></h3>
+      <div id="sText" style="font-size:15px;line-height:1.75;color:#2b3f4f"></div>
+    </div>
+  </div>
+
+  <div class="controls">
+    <div class="row">
+      <div class="mode"><button class="btn sel" id="mNormal" style="--c:#8d5a2b">🪵 الساق كاملة</button><button class="btn" id="mWarm" style="--c:#ef8a1f">🔍 قشّري الطبقات وكبّري الأنسجة</button></div>
+    </div>
+    <div class="row">
+      <button class="btn on" id="lblBtn">الأسماء</button>
+      <button class="btn on" id="playBtn">⏸ إيقاف الحركة</button>
+      <button class="btn" id="viewBtn">⤢ عرض كامل</button>
+      <button class="btn" id="factsBtn">❤️ الربط مع الصحة</button>
+      <button class="btn primary" id="quizBtn">تحدٍّ: أين هو؟</button>
+    </div>
+    <div class="legend" id="legend"></div>
+  </div>
+  <footer>المحتوى العلمي مطابق لكتاب العلوم – الفصل التاسع «النباتات»، الدرس الثاني «النباتات البذرية»: الأنسجة الوعائية (الشكل ١٢).</footer>
+</div>
+
+<script type="module">
+const HOT = {"hot": [{"id": "xylem", "side": "L", "inset": false, "n": [0, 0.19612, 0.98058], "open": [-0.13721, 0.085, 0.06862], "closed": [-0.18889, 0.213, 0.034]}, {"id": "rings", "side": "L", "inset": false, "n": [0, 0.92848, 0.37139], "open": [-0.16, 0.212, -0.01], "closed": [-0.16, 0.212, -0.01]}, {"id": "cambium", "side": "R", "inset": false, "n": [0, 0.28735, 0.95783], "open": [-0.10565, 0.06776, 0.11202], "closed": [-0.06791, 0.2105, -0.03585]}, {"id": "phloem", "side": "L", "inset": false, "n": [0, 0.19612, 0.98058], "open": [-0.16318, 0.08723, 0.1657], "closed": [-0.19482, 0.209, -0.03742]}, {"id": "bark", "side": "R", "inset": false, "n": [0, 0, 1], "open": [-0.08525, 0.13418, 0.21179], "closed": [-0.09939, 0.09, 0.0841]}, {"id": "vessel", "side": "L", "inset": true, "n": [-0.31457, 0, 0.94924], "open": [0.1489, 0.355, 0.03323], "closed": [0.1489, 0.355, 0.03323]}, {"id": "water", "side": "L", "inset": true, "n": [-0.31457, 0, 0.94924], "open": [0.18811, 0.3, 0.0357], "closed": [0.18811, 0.3, 0.0357]}, {"id": "pits_h", "side": "R", "inset": true, "n": [-0.31457, 0, 0.94924], "open": [0.22262, 0.32, 0.05556], "closed": [0.22262, 0.32, 0.05556]}, {"id": "sieve", "side": "L", "inset": true, "n": [-0.2474, 0, 0.96891], "open": [0.16184, 0.145, 0.05519], "closed": [0.16184, 0.145, 0.05519]}, {"id": "plate", "side": "L", "inset": true, "n": [-0.2474, 0, 0.96891], "open": [0.16332, 0.1, 0.04938], "closed": [0.16332, 0.1, 0.04938]}, {"id": "companion", "side": "R", "inset": true, "n": [-0.2474, 0, 0.96891], "open": [0.189, 0.07, 0.05594], "closed": [0.189, 0.07, 0.05594]}, {"id": "sugar", "side": "L", "inset": true, "n": [-0.2474, 0, 0.96891], "open": [0.16332, 0.06, 0.04938], "closed": [0.16332, 0.06, 0.04938]}]};
+const PARTS = {
+  xylem:     {s:'الخشب', t:'الخشب Xylem', en:'Xylem', c:'#c9a15f', d:'نسيج يتكوّن من خلايا أنبوبية مجوّفة مرتّب بعضها فوق بعض لتشكّل تركيبًا يُسمّى وعاءً، وتنقل هذه الأوعية الماء والمواد الذائبة – إلا السكر – من الجذور إلى أجزاء النبات المختلفة، ويساعد الجدار الخلوي السميك لخلايا الخشب على توفير الدعم للنبات.'},
+  rings:     {s:'حلقات النمو', t:'حلقات النمو', en:'Growth rings', c:'#a1887f', d:'كل عام يُنتج الكامبيوم طبقة جديدة من الخشب، فتظهر في مقطع الساق على شكل حلقات؛ ونمو الخشب واللحاء يزيد سُمك السيقان والجذور.'},
+  cambium:   {s:'الكامبيوم', t:'الكامبيوم Cambium', en:'Cambium', c:'#7cb342', d:'نسيج رقيق يقع بين الخشب واللحاء، يصنع معظم خلايا الخشب واللحاء باستمرار مع نمو النبات، وينتج عن ذلك زيادة سُمك السيقان والجذور.'},
+  phloem:    {s:'اللحاء', t:'اللحاء Phloem', en:'Phloem', c:'#e07b39', d:'نسيج نباتي يتكوّن من خلايا أنبوبية مرتّب بعضها فوق بعض لتشكّل تركيبًا يُسمّى الأنبوب، وتنقل الأنابيب الغذاء (السكر المذاب) من أماكن تصنيعه إلى أجزاء النبات الأخرى حيث يُستهلك أو يُخزَّن.'},
+  bark:      {s:'الطبقة الخارجية', t:'الطبقة الخارجية الواقية', en:'Outer bark', c:'#6d4c41', d:'طبقة خارجية خشنة تغطي الساق وتحمي الأنسجة الحية التي تحتها من الجفاف والإصابات.'},
+  vessel:    {s:'وعاء الخشب', t:'أوعية الخشب (مكبّرة)', en:'Xylem vessels', c:'#d4a24c', d:'خلايا أنبوبية مجوّفة ميتة، تتصل نهاياتها لتكوّن أنبوبًا طويلًا يصعد فيه الماء، وجدرانها سميكة تدعم النبات، وقد تظهر عليها حلقات تغليظ حلزونية.'},
+  pits_h:    {s:'النُّقر', t:'النُّقر في جدران الأوعية', en:'Pits', c:'#8a5a26', d:'مناطق رقيقة صغيرة في جدار وعاء الخشب تسمح بانتقال الماء جانبيًا بين الأوعية المتجاورة.'},
+  water:     {s:'الماء يصعد', t:'الماء والمواد الذائبة', en:'Water', c:'#29b6f6', d:'ينقل الخشب الماء والمواد الذائبة – إلا السكر – من الجذور إلى أعلى النبات، فيصعد الماء في الأوعية إلى الساق ثم الأوراق.'},
+  sieve:     {s:'الأنبوب الغربالي', t:'الأنبوب الغربالي (مكبّر)', en:'Sieve tube', c:'#e9a96b', d:'خلايا أنبوبية مرتّب بعضها فوق بعض لتشكّل أنبوبًا في اللحاء، يمرّ فيه الغذاء المذاب من خلية إلى أخرى.'},
+  plate:     {s:'الصفيحة الغربالية', t:'الصفيحة الغربالية', en:'Sieve plate', c:'#9c5a2c', d:'جدار مثقّب يفصل بين خلايا الأنبوب الغربالي، يمرّ السكر المذاب عبر ثقوبه من خلية إلى التي تليها.'},
+  companion: {s:'الخلية المرافقة', t:'الخلية المرافقة', en:'Companion cell', c:'#7e57c2', d:'خلية صغيرة بجوار الأنبوب الغربالي، تحتوي على نواة وتساعد الأنبوب على أداء وظيفته في نقل الغذاء.'},
+  sugar:     {s:'السكر ينزل', t:'السكر المذاب', en:'Sugar', c:'#ffa000', d:'ينقل اللحاء السكر المذاب من الأوراق حيث يُصنع إلى أجزاء النبات الأخرى كالساق والجذور والثمار، فيُستهلك أو يُخزَّن.'},
+};
+const MAT2PART = {xylem:'xylem', growth_rings:'rings', cambium:'cambium', phloem:'phloem', bark:'bark', xylem_vessel:'vessel', pits:'pits_h', water:'water', water_flow:'water', sieve_tube:'sieve', sieve_plate:'plate', companion_cell:'companion', nucleus:'companion', sugar:'sugar', sugar_flow:'sugar'};
+const QUIZ = [
+  {q:'اضغطي على النسيج الذي ينقل الماء من الجذور إلى أعلى النبات.', a:['xylem','vessel','water']},
+  {q:'اضغطي على النسيج الذي ينقل الغذاء من الأوراق.', a:['phloem','sieve','sugar']},
+  {q:'اضغطي على النسيج الذي يصنع خلايا الخشب واللحاء.', a:['cambium']},
+  {q:'اضغطي على الجدار المثقّب الذي يمرّ منه السكر.', a:['plate']},
+  {q:'اضغطي على ما يدل على زيادة سُمك الساق كل عام.', a:['rings']},
+  {q:'اضغطي على الخلية الصغيرة التي تساعد الأنبوب الغربالي.', a:['companion']},
+];
+const FACTS = `<b style="color:#c62828">النظام الوعائي في النبات وفي جسمك</b><ul style="margin:4px 0 8px;padding-inline-start:18px">
+<li>تحتوي النباتات على نسيج وعائي، ويحتوي جسمك أيضًا على نظام وعائي.</li>
+<li>ينقل الجهاز الوعائي في جسمك الأكسجين والغذاء والفضلات عبر الأوعية الدموية.</li>
+<li>تتكون الأوعية الدموية من الشرايين والأوردة بدل الخشب واللحاء.</li></ul>
+<b style="color:#2e7d32">نشاط</b><ul style="margin:4px 0 0;padding-inline-start:18px"><li>اكتبي فقرة في دفتر العلوم تصفين فيها الاختلاف بين الشرايين والأوردة.</li></ul>`;
+const mv = document.getElementById('mv');
+const stage = document.getElementById('stage');
+const sheet = document.getElementById('sheet');
+let quizIdx = -1, score = 0, active = null, mats = {}, baseEm = {}, userTouched = false, isOpen = false;
+
+// hotspots + legend + chain
+const legend = document.getElementById('legend');
+for (const h of HOT.hot) {
+  const p = PARTS[h.id];
+  const b = document.createElement('button');
+  b.className = 'hs'; b.slot = 'hotspot-' + h.id; b.dataset.id = h.id; b.style.setProperty('--c', p.c);
+  b.dataset.position = h.closed.map(v => v + 'm').join(' ');
+  if (h.inset) b.classList.add('off');
+  b.dataset.visibilityAttribute = 'visible'; b.dataset.normal = h.n.join('m ') + 'm'; b.dataset.side = h.side;
+  b.innerHTML = `<span class="dot"></span><span class="lbl" dir="rtl">${p.n ? `<b>${p.n}</b>` : ''}<span class="tx">${p.s}</span>${p.m ? `<span class="mx">${p.m}</span>` : ''}</span>`;
+  b.addEventListener('click', e => { e.stopPropagation(); pick(h.id); });
+  mv.appendChild(b);
+  const ch = document.createElement('button');
+  ch.className = 'chip'; ch.dataset.id = h.id; ch.style.setProperty('--c', p.c);
+  ch.innerHTML = `<i></i>${p.t}`; ch.onclick = () => pick(h.id, false, true);
+  legend.appendChild(ch);
+}
+const anchorOf = id => HOT.hot.find(h => h.id === id);
+function placeHot(open) { for (const h of HOT.hot) { mv.updateHotspot({name: 'hotspot-' + h.id, position: (open ? h.open : h.closed).map(v => v + 'm').join(' ')}); const el = mv.querySelector(`[slot="hotspot-${h.id}"]`); if (el && h.inset) el.classList.toggle('off', !open); } }
+let home = null;
+function focusOn(id) {
+  const h = anchorOf(id); if (!h || !home) return;
+  mv.cameraTarget = h.open.map(v => v + 'm').join(' ');
+  const o = mv.getCameraOrbit();
+  mv.cameraOrbit = `${o.theta}rad ${o.phi}rad ${(home.r * 0.42).toFixed(4)}m`;
+}
+function resetView() { if (!home) return; mv.cameraTarget = 'auto auto auto'; mv.cameraOrbit = `-18deg 72deg ${home.r}m`; }
+document.getElementById('viewBtn').onclick = () => { closeSheet(); resetView(); };
+
+mv.addEventListener('load', () => {
+  for (const m of mv.model.materials) mats[m.name] = m;
+  const r = mv.getCameraOrbit().radius * (mv.clientWidth < 600 ? 1.15 : 0.8);
+  home = { r }; mv.cameraOrbit = `-18deg 72deg ${r}m`;
+  setTimeout(() => { if (!userTouched) setMode(true, true); }, 1800);
+  mv.play();
+  setTimeout(() => { document.getElementById('arNote').style.opacity = 0; }, 9000);
+  if (!mv.canActivateAR) document.getElementById('arNote').style.display = 'block';
+});
+function highlight(id) {
+  for (const [name, m] of Object.entries(mats)) {
+    if (!(name in baseEm)) baseEm[name] = [...m.emissiveFactor];
+    const on = id && MAT2PART[name] === id;
+    m.setEmissiveFactor(on ? [0.35, 0.3, 0.08] : baseEm[name]);
+  }
+}
+function pick(id, fromQuiz, focus) {
+  if (quizIdx >= 0 && !fromQuiz) return answer(id);
+  active = id; const p = PARTS[id];
+  sheet.style.setProperty('--c', p.c);
+  document.getElementById('sTitle').textContent = p.t;
+  document.getElementById('sEn').textContent = p.en;
+  document.getElementById('sText').textContent = p.d;
+  sheet.classList.add('show');
+  document.querySelectorAll('.hs,.chip').forEach(el => el.classList.toggle('active', el.dataset.id === id));
+  highlight(id);
+  if (focus) focusOn(id);
+}
+function closeSheet() { sheet.classList.remove('show'); active = null; highlight(null); document.querySelectorAll('.hs,.chip').forEach(el => el.classList.remove('active')); }
+document.getElementById('sheetX').onclick = closeSheet;
+
+mv.addEventListener('click', e => {
+  const r = mv.getBoundingClientRect();
+  const m = mv.materialFromPoint(e.clientX - r.left, e.clientY - r.top);
+  if (!m) { if (quizIdx < 0) closeSheet(); return; }
+  const id = MAT2PART[m.name]; if (id) pick(id);
+});
+
+// play / pause the station
+const playBtn = document.getElementById('playBtn');
+playBtn.onclick = () => {
+  if (mv.paused) { mv.play(); playBtn.textContent = '⏸ إيقاف الحركة'; playBtn.classList.add('on'); }
+  else { mv.pause(); playBtn.textContent = '▶ تشغيل الحركة'; playBtn.classList.remove('on'); }
+};
+const lblBtn = document.getElementById('lblBtn');
+lblBtn.onclick = () => { const off = stage.classList.toggle('hide-labels'); lblBtn.classList.toggle('on', !off); };
+
+document.getElementById('factsBtn').onclick = () => {
+  closeSheet(); sheet.style.setProperty('--c', '#c62828');
+  document.getElementById('sTitle').textContent = 'الربط مع الصحة: النظام الوعائي';
+  document.getElementById('sEn').textContent = '';
+  document.getElementById('sText').innerHTML = FACTS; sheet.classList.add('show');
+};
+
+// quiz
+const quiz = document.getElementById('quiz');
+function showQ() {
+  const q = QUIZ[quizIdx];
+  document.getElementById('qNum').textContent = `السؤال ${quizIdx + 1} من ${QUIZ.length}`;
+  document.getElementById('qScore').textContent = `النقاط: ${score}`;
+  document.getElementById('qText').textContent = q.q;
+  const fb = document.getElementById('qFb'); fb.textContent = ''; fb.className = 'fb';
+}
+function startQuiz() { if (!isOpen) setMode(true); quizIdx = 0; score = 0; closeSheet(); resetView(); stage.classList.add('hide-labels'); lblBtn.classList.remove('on'); quiz.classList.add('show'); showQ(); document.getElementById('hint').style.opacity = 0; }
+function endQuiz(done) {
+  if (done) { document.getElementById('qText').textContent = `أحسنتِ! النتيجة النهائية: ${score} من ${QUIZ.length}`; document.getElementById('qFb').textContent = ''; quizIdx = -1; setTimeout(() => quiz.classList.remove('show'), 2600); }
+  else { quizIdx = -1; quiz.classList.remove('show'); }
+  stage.classList.remove('hide-labels'); lblBtn.classList.add('on');
+}
+function next() { quizIdx++; if (quizIdx >= QUIZ.length) endQuiz(true); else showQ(); }
+let locked = false;
+function answer(id) {
+  if (locked) return;
+  const q = QUIZ[quizIdx], fb = document.getElementById('qFb');
+  if (q.a.includes(id)) {
+    score++; fb.textContent = `✔ صحيح: ${PARTS[id].t}`; fb.className = 'fb ok'; highlight(id); locked = true;
+    document.getElementById('qScore').textContent = `النقاط: ${score}`;
+    setTimeout(() => { locked = false; highlight(null); next(); }, 1300);
+  } else { fb.textContent = `✘ هذا الجزء هو «${PARTS[id].t}» — حاولي مرة أخرى`; fb.className = 'fb no'; }
+}
+document.getElementById('quizBtn').onclick = startQuiz;
+const mN = document.getElementById('mNormal'), mW = document.getElementById('mWarm');
+function setMode(w, auto) {
+  if (!auto) userTouched = true;
+  isOpen = w; mv.animationName = w ? 'open' : 'closed'; mv.play();
+  setTimeout(() => placeHot(w), w ? 900 : 200);
+  playBtn.textContent = '⏸ إيقاف الحركة'; playBtn.classList.add('on');
+  mN.classList.toggle('sel', !w); mW.classList.toggle('sel', w);
+  closeSheet(); sheet.style.setProperty('--c', w ? '#ef8a1f' : '#8d5a2b');
+  document.getElementById('sTitle').textContent = w ? 'تقشير الطبقات وتكبير الأنسجة' : 'الساق كاملة';
+  document.getElementById('sEn').textContent = '';
+  document.getElementById('sText').textContent = w
+    ? 'انفتحت الطبقات الخارجية: الطبقة الواقية ثم اللحاء ثم الكامبيوم، وظهر الخشب تحتها. لاحظي الماء (الأزرق) يصعد في أوعية الخشب، والسكر (البرتقالي) ينزل في أنابيب اللحاء، وفي الدائرتين صورة مكبّرة لكل نسيج.'
+    : 'هذا مقطع في ساق نبات بذري؛ لاحظي حلقات النمو على سطح المقطع. اضغطي «قشّري الطبقات» لتري الأنسجة الوعائية الثلاثة.';
+  if (!auto) sheet.classList.add('show');
+}
+mN.onclick = () => setMode(false); mW.onclick = () => setMode(true);
+mv.addEventListener('pointerdown', () => { userTouched = true; }, {once: true});
+document.getElementById('qSkip').onclick = () => { locked = false; highlight(null); next(); };
+document.getElementById('qEnd').onclick = () => endQuiz(false);
+mv.addEventListener('camera-change', e => { if (e.detail.source === 'user-interaction') document.getElementById('hint').style.opacity = 0; });
+</script>
+</body>
+</html>
